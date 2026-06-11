@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Professional Presentation Studio & Recorder</title>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-surface: #1e293b;
+            --bg-accent: #334155;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Bar Navigation Layout */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--bg-accent);
+            z-index: 10;
+        }
+
+        .brand {
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+            color: var(--primary);
+        }
+
+        .controls-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* Responsive Custom File Button */
+        .file-upload-btn {
+            position: relative;
+            display: inline-block;
+            background: var(--primary);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        .file-upload-btn:hover { background: var(--primary-hover); }
+        .file-upload-btn input[type="file"] {
+            position: absolute; left: 0; top: 0; opacity: 0;
+            width: 100%; height: 100%; cursor: pointer;
+        }
+
+        button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background: var(--bg-accent);
+            color: var(--text-main);
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        button:hover { background: #475569; }
+
+        /* Dynamic Recording Mode Button Styling */
+        button#recordBtn.recording {
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+        button#recordBtn.recording:hover {
+            background: var(--danger-hover);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        /* Core Workspace Layout */
+        #layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Assets Sidebar */
+        #sidebar {
+            width: 260px;
+            background: var(--bg-surface);
+            border-right: 1px solid var(--bg-accent);
+            padding: 16px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        #sidebar h3 {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .asset-card {
+            padding: 12px;
+            background: var(--bg-main);
+            border-left: 3px solid var(--primary);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Centralized Stage Viewer */
+        #viewer {
+            flex: 1;
+            position: relative;
+            background: #0b0f19;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .stage-element {
+            max-width: 100%;
+            max-height: 100%;
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: none;
+            object-fit: contain;
+            border-radius: 6px;
+        }
+
+        /* Fallback Instructions Box */
+        #fallbackBox {
+            max-width: 500px;
+            background: var(--bg-surface);
+            border: 1px solid var(--bg-accent);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            display: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        #fallbackBox h4 { margin-bottom: 10px; color: #fff; font-size: 1.1rem; }
+        #fallbackBox p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px; line-height: 1.4; }
+        .badge { background: #e2e8f0; color: #0f172a; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
+
+        .placeholder-text {
+            color: var(--text-muted);
+            text-align: center;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        /* Draggable Camera & Floating Notes Elements */
+        #camera {
+            position: absolute; right: 20px; bottom: 20px;
+            width: 280px; height: 180px; background: #000;
+            border-radius: 12px; overflow: hidden; z-index: 50;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 2px solid var(--bg-accent);
+            display: none;
+        }
+        #camHeader {
+            background: rgba(15, 23, 42, 0.9); padding: 8px 12px;
+            font-size: 0.75rem; font-weight: 600; cursor: move; user-select: none;
+        }
+        video#webcam { width: 100%; height: calc(100% - 31px); object-fit: cover; background: #000; }
+
+        #notes {
+            position: absolute; left: 20px; bottom: 20px;
+            width: 320px; height: 180px; background: var(--bg-surface);
+            color: var(--text-main); border: 1px solid var(--bg-accent);
+            border-radius: 12px; padding: 12px; resize: both;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-family: inherit;
+            outline: none; display: none; z-index: 49;
+        }
+
+        /* Tablet and Mobile Responsiveness Map */
+        @media (max-width: 768px) {
+            #sidebar { position: absolute; left: -260px; top: 0; bottom: 0; z-index: 100; }
+            #sidebar.open { left: 0; }
+            #camera { width: 160px; height: 110px; right: 10px; bottom: 10px; }
+            #notes { width: calc(100% - 20px); left: 10px; bottom: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="brand">Studio.io</div>
+    <div class="controls-group">
+        <label class="file-upload-btn">
+            📂 Choose File (PPTX, PDF, Video, Image)
+            <input type="file" id="mediaEngineInput" accept=".pdf, .pptx, .ppt, .png, .jpg, .jpeg, .gif, .svg, .mp4, .webm, .ogg">
+        </label>
+        <button onclick="toggleSidebar()">📁 Sidebar</button>
+        <button onclick="toggleCamera()">🎥 Camera</button>
+        <button onclick="toggleNotes()">📝 Notes</button>
+        <button onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        <button id="recordBtn" onclick="toggleRecording()">🔴 Record Presentation</button>
+    </div>
+</div>
+
+<div id="layout">
+    <div id="sidebar">
+        <h3>Current Asset Meta</h3>
+        <div id="metaLog">
+            <div style="color: var(--text-muted); font-size: 0.85rem;">No media asset loaded. Select an asset to begin presentation streaming.</div>
+        </div>
+    </div>
+
+    <div id="viewer">
+        <div id="initialState" class="placeholder-text">
+            <p style="font-weight: 600; color: #fff;">Studio Workspace Active</p>
+            <p style="font-size: 0.85rem; margin-top: 4px;">Upload assets, optionally toggle your camera, and record your layout seamlessly.</p>
+        </div>
+
+        <img id="imgEngine" class="stage-element" alt="Studio Canvas Viewport">
+        <video id="videoEngine" class="stage-element" controls></video>
+        <iframe id="documentEngine" class="stage-element"></iframe>
+
+        <div id="fallbackBox">
+            <h4>Presentation Security Notice</h4>
+            <p>Browsers block rendering raw local <code class="badge">.pptx</code> files via offline scripts due to cross-origin policies.</p>
+            <p style="font-weight: 600; color:#818cf8;">For perfect animations & layouts locally: Save your PowerPoint presentation as a <strong>PDF</strong>, then drop it right back in here!</p>
+        </div>
+
+        <div id="camera">
+            <div id="camHeader">⚫ WEBCAM STREAM • Drag Me</div>
+            <video id="webcam" autoplay muted playsinline></video>
+        </div>
+
+        <textarea id="notes" placeholder="Type presentation bullet points or script text here..."></textarea>
+    </div>
+</div>
+
+<script>
+const mediaInput = document.getElementById('mediaEngineInput');
+const imgNode = document.getElementById('imgEngine');
+const videoNode = document.getElementById('videoEngine');
+const docNode = document.getElementById('documentEngine');
+const initialView = document.getElementById('initialState');
+const fallbackBox = document.getElementById('fallbackBox');
+const metaLog = document.getElementById('metaLog');
+
+mediaInput.addEventListener('change', function(event) {
+    const activeFile = event.target.files[0];
+    if (!activeFile) return;
+
+    const ext = activeFile.name.split('.').pop().toLowerCase();
+    
+    videoNode.pause();
+    videoNode.src = "";
+
+    imgNode.style.display = 'none';
+    videoNode.style.display = 'none';
+    docNode.style.display = 'none';
+    initialView.style.display = 'none';
+    fallbackBox.style.display = 'none';
+
+    metaLog.innerHTML = `
+        <div class="asset-card">
+            <strong>Target:</strong> ${activeFile.name}<br>
+            <strong>Format:</strong> ${ext.toUpperCase()}<br>
+            <strong>Storage:</strong> ${(activeFile.size / (1024 * 1024)).toFixed(2)} MB
+        </div>
+    `;
+
+    const localStreamURL = URL.createObjectURL(activeFile);
+
+    if (['png', 'jpg', 'jpeg', 'gif', 'svg'].includes(ext)) {
+        imgNode.src = localStreamURL;
+        imgNode.style.display = 'block';
+    } 
+    else if (['mp4', 'webm', 'ogg'].includes(ext)) {
+        videoNode.src = localStreamURL;
+        videoNode.style.display = 'block';
+        videoNode.load();
+    } 
+    else if (ext === 'pdf') {
+        docNode.src = localStreamURL;
+        docNode.style.display = 'block';
+    } 
+    else if (ext === 'pptx' || ext === 'ppt') {
+        fallbackBox.style.display = 'block';
+    }
+});
+
+// Recording Mechanism Framework Logic
+let mediaRecorder;
+let recordedChunks = [];
+let isRecording = false;
+
+async function toggleRecording() {
+    const recordBtn = document.getElementById('recordBtn');
+
+    if (!isRecording) {
+        try {
+            // 1. Capture screen video stream workspace layer
+            const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                video: { cursor: "always" },
+                audio: true // Captures tab system audio if checked by user
+            });
+
+            // 2. Capture microphonic voice stream asset overlay layer
+            let voiceStream;
+            try {
+                voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            } catch (err) {
+                console.warn("Microphone access declined or unavailable. Recording system audio only.");
+            }
+
+            // 3. Mix audio components context tracks together if microphone stream is active
+            const combinedTracks = [...screenStream.getVideoTracks()];
+            
+            if (voiceStream && voiceStream.getAudioTracks().length > 0) {
+                combinedTracks.push(...voiceStream.getAudioTracks());
+            } else if (screenStream.getAudioTracks().length > 0) {
+                combinedTracks.push(...screenStream.getAudioTracks());
+            }
+
+            const mixedStream = new MediaStream(combinedTracks);
+
+            // 4. Initialize Media Recorder container configuration
+            recordedChunks = [];
+            mediaRecorder = new MediaRecorder(mixedStream, { mimeType: 'video/webm; codecs=vp9' });
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                // Compile raw buffer streams out to single executable file down-link download target
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                
+                const downloadLink = document.createElement('a');
+                downloadLink.href = url;
+                downloadLink.download = `Studio-Recording-${new Date().toISOString().slice(0,10)}.webm`;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+                // Disconnect capture tracks safely
+                screenStream.getTracks().forEach(track => track.stop());
+                if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
+                
+                isRecording = false;
+                recordBtn.innerText = "🔴 Record Presentation";
+                recordBtn.classList.remove('recording');
+            };
+
+            // Start Recording process execution pipeline loop
+            mediaRecorder.start();
+            isRecording = true;
+            recordBtn.innerText = "⏹ Stop Recording";
+            recordBtn.classList.add('recording');
+
+            // Fallback fallback listener block in case user clicks native browser 'Stop Sharing' floating interface bar
+            screenStream.getVideoTracks()[0].onended = () => {
+                if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
+            };
+
+        } catch (err) {
+            console.error("Recording authorization flow aborted:", err);
+            alert("To record, screen capture privileges must be granted to this workspace.");
+        }
+    } else {
+        // Stop dynamic hardware polling execution loops cleanly
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+        }
+    }
+}
+
+// Camera View, Canvas Workspace configurations layouts 
+async function toggleCamera() {
+    const camBox = document.getElementById('camera');
+    if (camBox.style.display === 'block') {
+        camBox.style.display = 'none';
+        return;
+    }
+    try {
+        const capture = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        document.getElementById('webcam').srcObject = capture;
+        camBox.style.display = 'block';
+    } catch (err) {
+        alert('Could not start webcam. Verify site security parameters.');
+    }
+}
+
+function toggleNotes() {
+    const notes = document.getElementById('notes');
+    notes.style.display = notes.style.display === 'block' ? 'none' : 'block';
+}
+
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+}
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => alert(err.message));
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+// Persist Speaker Scripts Across Hard Reloads
+const noteEl = document.getElementById('notes');
+noteEl.value = localStorage.presentationNotes || '';
+noteEl.oninput = () => localStorage.presentationNotes = noteEl.value;
+
+// Camera box multi-pointer dragging control engine
+const camNode = document.getElementById('camera');
+const dragHeader = document.getElementById('camHeader');
+let isMoving = false, touchX = 0, touchY = 0;
+
+function initiateDrag(clientX, clientY) {
+    isMoving = true;
+    touchX = clientX - camNode.offsetLeft;
+    touchY = clientY - camNode.offsetTop;
+}
+
+function carryDrag(clientX, clientY) {
+    if (!isMoving) return;
+    camNode.style.left = (clientX - touchX) + 'px';
+    camNode.style.top = (clientY - touchY) + 'px';
+    camNode.style.right = 'auto';
+    camNode.style.bottom = 'auto';
+}
+
+dragHeader.addEventListener('mousedown', e => initiateDrag(e.clientX, e.clientY));
+document.addEventListener('mousemove', e => carryDrag(e.clientX, e.clientY));
+document.addEventListener('mouseup', () => isMoving = false);
+
+dragHeader.addEventListener('touchstart', e => initiateDrag(e.touches[0].clientX, e.touches[0].clientY));
+document.addEventListener('touchmove', e => carryDrag(e.touches[0].clientX, e.touches[0].clientY));
+document.addEventListener('touchend', () => isMoving = false);
+</script>
+</body>
+</html>
